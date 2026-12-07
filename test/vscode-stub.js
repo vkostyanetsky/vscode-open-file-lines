@@ -17,8 +17,9 @@ function createStub(overrides = {}) {
 
   class Range {
     constructor(start, end) {
-      this.start = start;
-      this.end = end;
+      const reversed = start.line > end.line || (start.line === end.line && start.character > end.character);
+      this.start = reversed ? end : start;
+      this.end = reversed ? start : end;
     }
   }
 
@@ -42,6 +43,7 @@ function createStub(overrides = {}) {
     warnings: [],
     executedCommands: [],
     external: [],
+    clipboard: [],
     output: [],
     channelsCreated: 0,
   };
@@ -66,6 +68,9 @@ function createStub(overrides = {}) {
       },
     },
     env: {
+      clipboard: {
+        writeText: async (text) => { calls.clipboard.push(text); },
+      },
       openExternal: async (uri) => {
         calls.external.push(uri.toString());
         return true;
@@ -100,6 +105,12 @@ function createStub(overrides = {}) {
     },
     workspace: {
       workspaceFolders: [],
+      getWorkspaceFolder: (uri) => stub.workspace.workspaceFolders
+        .filter((folder) => {
+          const relative = path.relative(folder.uri.fsPath, uri.fsPath);
+          return relative === '' || (relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative));
+        })
+        .sort((a, b) => b.uri.fsPath.length - a.uri.fsPath.length)[0],
       getConfiguration: () => ({ get: (key) => stub.__settings[key] }),
       openTextDocument: async (uri) => stub.__documents[path.normalize(uri.fsPath)],
     },

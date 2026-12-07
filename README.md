@@ -28,8 +28,31 @@ code --install-extension bytecoded.open-file-lines
 | --- | --- | --- |
 | `Alt+P` | `Open File Lines: Open File at Cursor` | opens in the active editor group |
 | `Alt+Shift+P` | `Open File Lines: Open File at Cursor to the Side` | opens in a group beside it |
+| `Alt+Shift+C` | `Open File Lines: Copy File Reference` | copies the current file path and line or selected range |
 
-Both are also in the editor context menu. If you have text selected, the selection is used as the reference instead of the token under the cursor.
+Open File at Cursor and Copy File Reference are also in the editor context menu. When opening a reference, a single-line selection is used instead of the token under the cursor.
+
+## 📋 Copy a reference
+
+Press **Alt+Shift+C** to copy `episodes/e03.md:300` for the current line, or `episodes/e03.md:494-586` for the selected lines. Only the primary selection is used when there are multiple cursors. A selection ending at column zero of the next line excludes that line.
+
+Paths use forward slashes and are relative to the file's own workspace folder by default. Files outside a workspace use absolute paths. To always copy absolute paths, add this to `settings.json`:
+
+```json
+"openFileLines.copyPathStyle": "absolute"
+```
+
+To assign another shortcut, find **Open File Lines: Copy File Reference** in Keyboard Shortcuts, or add this entry to your `keybindings.json` array and change `key`:
+
+```json
+{
+  "key": "alt+shift+c",
+  "command": "openFileLines.copyReference",
+  "when": "editorTextFocus"
+}
+```
+
+Save untitled files before copying a reference. Virtual documents are not supported. If the copied path contains spaces or other token delimiters, select the entire reference before pressing **Alt+P** to open it. Relative references are intended for use in the same workspace; choose absolute paths when sharing between workspaces on the same machine.
 
 ## 🔗 Reference syntax
 
@@ -64,6 +87,7 @@ If the reference has no extension, the ones from `openFileLines.extensions` are 
 | `openFileLines.delimiters` | `` `'"<>|*?,;!=&^()[]`` plus space and tab | characters that end a reference when it is picked up from the text around the cursor |
 | `openFileLines.selectLines` | `true` | select the range; when off, only the cursor is moved |
 | `openFileLines.preview` | `false` | open in preview mode (reused, italic tab) |
+| `openFileLines.copyPathStyle` | `"relative"` | copy a path relative to the owning workspace folder, or `"absolute"` for the full path |
 
 ## 🛠️ Development
 

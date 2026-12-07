@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
+const { pathToFileURL } = require('node:url');
 
 const { candidates, expandVariables, resolvePath } = require('../src/resolve');
 
@@ -75,7 +76,7 @@ test('variable expansion', () => {
 
 test('file:// urls become plain paths', () => {
   const target = path.join(root, 'episodes', 'e03.md');
-  const url = 'file:///' + target.replace(/\\/g, '/').replace(/^\//, '');
+  const url = pathToFileURL(target).href;
   assert.equal(resolvePath(url, context).path, target);
 });
 

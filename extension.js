@@ -18,6 +18,7 @@ function activate(context) {
   context.subscriptions.push(
     vscode.commands.registerCommand('openFileLines.open', () => openLink({ beside: false })),
     vscode.commands.registerCommand('openFileLines.openToSide', () => openLink({ beside: true })),
+    vscode.commands.registerCommand('openFileLines.copyReference', copyReference),
     vscode.commands.registerCommand('openFileLines.showLog', () => channel().show(true))
   );
 }
@@ -25,6 +26,45 @@ function activate(context) {
 function deactivate() {
   if (outputChannel) outputChannel.dispose();
   outputChannel = undefined;
+}
+
+/** Copy the primary selection as a reference understood by Open File Lines. */
+async function copyReference() {
+  const editor = vscode.window.activeTextEditor;
+  if (!editor) {
+    vscode.window.showWarningMessage('Open File Lines: no active editor.');
+    return;
+  }
+
+  const { document, selection } = editor;
+  if (document.isUntitled) {
+    vscode.window.showWarningMessage('Open File Lines: save the file before copying a reference.');
+    return;
+  }
+  if (document.uri.scheme !== 'file') {
+    vscode.window.showWarningMessage('Open File Lines: references can only be copied for filesystem files.');
+    return;
+  }
+
+  const config = vscode.workspace.getConfiguration(CONFIG_SECTION, document.uri);
+  const folder = vscode.workspace.getWorkspaceFolder(document.uri);
+  const filePath = config.get('copyPathStyle') !== 'absolute' && folder
+    ? path.relative(folder.uri.fsPath, document.uri.fsPath)
+    : document.uri.fsPath;
+  // Keep references portable between Windows and Unix editors.
+  const referencePath = filePath.split(path.sep).join('/');
+  const startLine = selection.start.line + 1;
+  let endLine = selection.end.line + 1;
+  // A selection ending at column zero does not include that line's text.
+  if (endLine > startLine && selection.end.character === 0) endLine -= 1;
+  const suffix = endLine > startLine ? `${startLine}-${endLine}` : String(startLine);
+
+  try {
+    await vscode.env.clipboard.writeText(`${referencePath}:${suffix}`);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    vscode.window.showWarningMessage(`Open File Lines: could not copy the reference: ${message}`);
+  }
 }
 
 /**

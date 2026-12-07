@@ -1,8 +1,8 @@
 {
   "name": "open-file-lines",
   "displayName": "Open File Lines",
-  "description": "Click a path:400-410 reference in any text to open the file and select that range",
-  "version": "0.1.2",
+  "description": "Open path:400-410 references and copy links to the current line or selected range",
+  "version": "0.2.0",
   "publisher": "bytecoded",
   "license": "MIT",
   "icon": "icon.png",
@@ -38,12 +38,22 @@
         "category": "Open File Lines"
       },
       {
+        "command": "openFileLines.copyReference",
+        "title": "Open File Lines: Copy File Reference",
+        "category": "Open File Lines"
+      },
+      {
         "command": "openFileLines.showLog",
         "title": "Open File Lines: Show Log",
         "category": "Open File Lines"
       }
     ],
     "keybindings": [
+      {
+        "command": "openFileLines.copyReference",
+        "key": "alt+shift+c",
+        "when": "editorTextFocus"
+      },
       {
         "command": "openFileLines.open",
         "key": "alt+p",
@@ -58,6 +68,10 @@
     "menus": {
       "editor/context": [
         {
+          "command": "openFileLines.copyReference",
+          "group": "navigation@11"
+        },
+        {
           "command": "openFileLines.open",
           "group": "navigation@10"
         }
@@ -66,6 +80,13 @@
     "configuration": {
       "title": "Open File Lines",
       "properties": {
+        "openFileLines.copyPathStyle": {
+          "type": "string",
+          "enum": ["relative", "absolute"],
+          "default": "relative",
+          "scope": "resource",
+          "markdownDescription": "Path format for Copy File Reference. `relative` uses the file's workspace folder, falling back to an absolute path for files outside a workspace. `absolute` always uses the full path."
+        },
         "openFileLines.searchPaths": {
           "type": "array",
           "items": {

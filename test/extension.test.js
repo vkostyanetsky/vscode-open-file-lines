@@ -179,4 +179,104 @@ test('an empty spot warns without opening anything', async () => {
   assert.match(result.calls.warnings[0].message, /no path found/);
 });
 
+function copySetup(options = {}) {
+  const { stub } = loadExtension();
+  stub.workspace.workspaceFolders = options.folders || [{ uri: { fsPath: root } }];
+  stub.__settings = options.settings || {};
+  const document = createDocument(options.file || TARGET, targetLines);
+  document.isUntitled = options.untitled || false;
+  document.uri.scheme = options.scheme || 'file';
+  const [startLine, startColumn, endLine, endColumn] = options.selection || [41, 3, 41, 3];
+  stub.window.activeTextEditor = {
+    document,
+    selection: new stub.Selection(
+      new stub.Position(startLine, startColumn),
+      new stub.Position(endLine, endColumn)
+    ),
+  };
+  return stub;
+}
+
+test('copy command copies a workspace-relative reference to the current line', async () => {
+  const stub = copySetup();
+  await stub.__handlers['openFileLines.copyReference']();
+  assert.deepEqual(stub.__calls.clipboard, ['episodes/e03.md:42']);
+  assert.equal(stub.__calls.shown.length, 0);
+});
+
+test('copy command handles forward, backward and same-line selections', async () => {
+  for (const [selection, suffix] of [
+    [[41, 3, 56, 4], '42-57'],
+    [[56, 4, 41, 3], '42-57'],
+    [[41, 3, 41, 8], '42'],
+    [[41, 8, 41, 3], '42'],
+    [[41, 0, 57, 0], '42-57'],
+    [[57, 0, 41, 0], '42-57'],
+    [[41, 0, 42, 0], '42'],
+  ]) {
+    const stub = copySetup({ selection });
+    await stub.__handlers['openFileLines.copyReference']();
+    assert.deepEqual(stub.__calls.clipboard, ['episodes/e03.md:' + suffix]);
+  }
+});
+
+test('copy command uses absolute paths when configured or outside a workspace', async () => {
+  for (const options of [
+    { settings: { copyPathStyle: 'absolute' } },
+    { folders: [] },
+    { folders: [{ uri: { fsPath: path.join(root, 'unrelated') } }] },
+  ]) {
+    const stub = copySetup(options);
+    await stub.__handlers['openFileLines.copyReference']();
+    assert.deepEqual(stub.__calls.clipboard, [TARGET.split(path.sep).join('/') + ':42']);
+  }
+});
+
+test('copy command uses the owning workspace folder, including nested roots', async () => {
+  const stub = copySetup({ folders: [
+    { uri: { fsPath: path.join(root, 'unrelated') } },
+    { uri: { fsPath: root } },
+    { uri: { fsPath: path.join(root, 'episodes') } },
+  ] });
+  await stub.__handlers['openFileLines.copyReference']();
+  assert.deepEqual(stub.__calls.clipboard, ['e03.md:42']);
+});
+
+test('copy command preserves spaces and Unicode in file paths', async () => {
+  const stub = copySetup({ file: path.join(root, 'мои заметки', 'эпизод 3.md') });
+  await stub.__handlers['openFileLines.copyReference']();
+  assert.deepEqual(stub.__calls.clipboard, ['мои заметки/эпизод 3.md:42']);
+});
+
+test('copy command warns without writing for untitled and virtual documents', async () => {
+  for (const options of [{ untitled: true, scheme: 'untitled' }, { scheme: 'git' }]) {
+    const stub = copySetup(options);
+    await stub.__handlers['openFileLines.copyReference']();
+    assert.equal(stub.__calls.clipboard.length, 0);
+    assert.equal(stub.__calls.warnings.length, 1);
+  }
+});
+
+test('copy command warns when there is no active editor', async () => {
+  const { stub } = loadExtension();
+  await stub.__handlers['openFileLines.copyReference']();
+  assert.equal(stub.__calls.clipboard.length, 0);
+  assert.match(stub.__calls.warnings[0].message, /no active editor/);
+});
+
+test('copy command reports clipboard failures', async () => {
+  const stub = copySetup();
+  stub.env.clipboard.writeText = async () => { throw new Error('Clipboard unavailable'); };
+  await stub.__handlers['openFileLines.copyReference']();
+  assert.match(stub.__calls.warnings[0].message, /could not copy.*Clipboard unavailable/);
+});
+
+test('a copied range can be opened by the existing command', async () => {
+  const stub = copySetup({ selection: [41, 0, 57, 0] });
+  await stub.__handlers['openFileLines.copyReference']();
+  const result = await pressAltP(stub.__calls.clipboard[0], 5);
+  assert.equal(result.openedPath, TARGET);
+  assert.deepEqual(asTuple(result.selection), [41, 0, 56, targetLines[56].length]);
+});
+
 test.after(() => fs.rmSync(root, { recursive: true, force: true }));

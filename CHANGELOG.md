@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.2.0 - 2026-12-08
+
+### Added
+
+* Added `Open File Lines: Copy File Reference` in the Command Palette and editor context menu, with the customizable `Alt+Shift+C` shortcut.
+* Copy the current line as `path:42` or the primary selected range as `path:42-57`. A selection ending at the start of the next line excludes that line.
+* Added `openFileLines.copyPathStyle`: workspace-relative paths by default, with an absolute-path option and an absolute fallback for files outside a workspace.
+* Warn when copying from untitled or non-filesystem documents, or when the clipboard is unavailable.
+
 ## 0.1.2 - 2026-08-26
 
 ### Added
