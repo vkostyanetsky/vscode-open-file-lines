@@ -7,3 +7,4 @@ node_modules/**
 .github/**
 README.ru.md
 *.vsix
+artifacts/**

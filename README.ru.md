@@ -120,8 +120,10 @@ cmd //c mklink //d "%USERPROFILE%\.vscode\extensions\bytecoded.open-file-lines" 
 Либо соберите `.vsix`:
 
 ```bash
-npx @vscode/vsce package
+npm run package
 ```
+
+Команда создаёт папку `artifacts/`, если её ещё нет, и сохраняет `artifacts/open-file-lines-<версия>.vsix`, подставляя версию из `package.json`. CI и сборка релизов используют ту же команду. Результаты сборки исключены из Git и из пакета расширения.
 
 ## 📜 Предыстория и зачем это нужно
 

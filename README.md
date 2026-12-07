@@ -120,8 +120,10 @@ The folder name is a convention rather than a requirement — VSCode reads the i
 Or build a `.vsix`:
 
 ```bash
-npx @vscode/vsce package
+npm run package
 ```
+
+This creates `artifacts/` if needed and writes `artifacts/open-file-lines-<version>.vsix`, using the version from `package.json`. CI and release builds use the same command. Build artifacts are excluded from Git and from the extension package.
 
 ## 📜 Prior art, and why this exists
 

@@ -24,4 +24,4 @@ jobs:
         run: npm test
 
       - name: Package extension
-        run: npx vsce package --out open-file-lines.vsix
+        run: npm run package

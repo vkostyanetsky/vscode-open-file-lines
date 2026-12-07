@@ -33,14 +33,12 @@ jobs:
         run: echo "tag=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
 
       - name: Package extension
-        env:
-          TAG: ${{ steps.version.outputs.tag }}
-        run: npx vsce package --out "open-file-lines-$TAG.vsix"
+        run: npm run package
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v4
         with:
-          subject-path: open-file-lines-${{ steps.version.outputs.tag }}.vsix
+          subject-path: artifacts/open-file-lines-${{ steps.version.outputs.tag }}.vsix
 
       - name: Create release
         env:
@@ -51,4 +49,4 @@ jobs:
             --title="$TAG" \
             --draft \
             --target="$GITHUB_SHA" \
-            "open-file-lines-$TAG.vsix"
+            "artifacts/open-file-lines-$TAG.vsix"

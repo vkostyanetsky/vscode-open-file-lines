@@ -128,6 +128,8 @@
     }
   },
   "scripts": {
+    "prepackage": "node -e \"require('node:fs').mkdirSync('artifacts', { recursive: true })\"",
+    "package": "vsce package --out artifacts",
     "test": "node --test \"test/*.test.js\""
   },
   "devDependencies": {
